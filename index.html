@@ -317,6 +317,12 @@ tr.rowhover:hover td{background:var(--panel2);}
   border-radius:14px;padding:30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6);
 }
 .login-card img{width:120px;height:120px;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 6px 22px rgba(212,35,8,.4));}
+body.rol-usuario [data-act^="eliminar"], body.rol-usuario [data-open="factura"], body.rol-usuario [data-act="pdfFactura"],
+body.rol-usuario [data-act="csvFactura"], body.rol-usuario [data-act="cambiarEstadoFactura"], body.rol-usuario [data-act="nuevaFacturaRapida"],
+body.rol-usuario .solo-admin{display:none !important;}
+.rol-chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-bottom:6px;}
+.rol-chip.admin{background:var(--accent-dim);color:var(--accent2);border:1px solid #6b2410;}
+.rol-chip.usuario{background:var(--panel2);color:var(--muted);border:1px solid var(--line);}
 .login-lema{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent2);font-weight:700;margin-bottom:10px;}
 .login-card h2{font-size:17px;font-weight:800;margin-bottom:4px;}
 .login-card p{font-size:12.5px;color:var(--faint);margin-bottom:20px;}
@@ -611,7 +617,7 @@ function seedData(){
   const p5 = Object.assign({id:uid(), avisoId:a5.id, clienteId:c4.id, vehiculoId:v5.id}, {"numero": "PR-2026-0005", "estado": "borrador", "fecha": "2026-12-14", "iva": 21, "descuento": 0, "asignado": "Iker Molina", "descripcion": "Sustitución de kit de embrague y volante bimasa", "capitulos": [{"nombre": "Transmisión", "partidas": [{"codigo": "EM-KIT", "descripcion": "Kit de embrague (disco, maza y collarín)", "unidad": "ud", "cantidad": 1, "precio": 289}, {"codigo": "EM-BIM", "descripcion": "Volante bimasa", "unidad": "ud", "cantidad": 1, "precio": 412}, {"codigo": "AC-CAJ", "descripcion": "Aceite de caja de cambios", "unidad": "l", "cantidad": 1.7, "precio": 16.5}, {"codigo": "MO", "descripcion": "Mano de obra", "unidad": "h", "cantidad": 6, "precio": 45}]}]});
   const f1 = Object.assign({id:uid(), avisoId:a1.id, presupuestoId:p1.id, clienteId:c3.id, vehiculoId:v3.id}, {"numero": "F-2026-0001", "concepto": "Mantenimiento 110.000 km y frenos traseros — Ford Transit Custom 8452 MBD", "base": 431.1, "iva": 90.53, "total": 521.63, "formaPago": "Transferencia", "fechaEmision": "2026-11-26", "fechaVencimiento": "2026-12-26", "estado": "cobrada"});
   p1.facturaId = f1.id;
-  const f2 = Object.assign({id:uid(), avisoId:a2.id, presupuestoId:p2.id, clienteId:c5.id, vehiculoId:v6.id}, {"numero": "F-2026-0002", "concepto": "Bieletas de estabilizadora y alineado — Kia Sportage 4580 MRK", "base": 263.6, "iva": 55.36, "total": 318.96, "formaPago": "Tarjeta", "fechaEmision": "2026-12-10", "fechaVencimiento": "2027-01-09", "estado": "pendiente"});
+  const f2 = Object.assign({id:uid(), avisoId:a2.id, presupuestoId:p2.id, clienteId:c5.id, vehiculoId:v6.id}, {"numero": "F-2026-0002", "concepto": "Bieletas de estabilizadora y alineado — Kia Sportage 4580 MRK", "base": 263.6, "iva": 55.36, "total": 318.96, "formaPago": "Tarjeta", "fechaEmision": "2026-12-10", "fechaVencimiento": "2027-01-09", "estado": "emitida"});
   p2.facturaId = f2.id;
   const g1 = Object.assign({id:uid(), clienteId:c3.id, vehiculoId:v3.id, avisoId:a1.id, facturaId:f1.id}, {"numero": "G-2026-0001", "descripcion": "Mantenimiento 110.000 km y frenos traseros — Ford Transit Custom 8452 MBD", "fechaInicio": "2026-11-26", "mesesDuracion": 12, "kmInicio": 112400, "kmDuracion": 20000, "estado": "vigente", "notas": "Cubre las piezas sustituidas y la mano de obra."});
   const g2 = Object.assign({id:uid(), clienteId:c5.id, vehiculoId:v6.id, avisoId:a2.id, facturaId:f2.id}, {"numero": "G-2026-0002", "descripcion": "Bieletas de estabilizadora y alineado — Kia Sportage 4580 MRK", "fechaInicio": "2026-12-10", "mesesDuracion": 12, "kmInicio": 28700, "kmDuracion": 20000, "estado": "vigente", "notas": "Cubre las piezas sustituidas y la mano de obra."});
@@ -722,6 +728,7 @@ async function loadDB(){
   ensureConfigDefaults();
 }
 function ensureConfigDefaults(){
+  usuariosConfig();
   // Datos de empresa vacíos: los rellena JC Cars en Sistema → Datos de empresa.
   const defaults = {
     nombre:'JC Cars', cif:'', direccion:'',
@@ -1320,6 +1327,103 @@ function computeAlerts(){
 }
 
 /* ---------- NAV ---------- */
+/* =========================================================
+   ROLES: administración (todo) y usuario (taller, sin facturas,
+   sin Sistema y sin borrar). Se gestionan en Sistema → Usuarios.
+   Ojo: es un control de la aplicación, no de la base de datos.
+========================================================= */
+const ADMINS_POR_DEFECTO = ['ibs@jccars.es','administracion@jccars.es'];
+const RUTAS_SOLO_ADMIN = ['facturas','modelo347','backup'];
+const ACCIONES_SOLO_ADMIN = '[data-act^="eliminar"],[data-open="factura"],[data-act="pdfFactura"],[data-act="csvFactura"],[data-act="cambiarEstadoFactura"],[data-act="nuevaFacturaRapida"],[data-act="guardarFacturaRapida"]';
+function normEmail(e){ return String(e||'').trim().toLowerCase(); }
+function usuariosConfig(){
+  if(!DB.config) DB.config = {};
+  if(!Array.isArray(DB.config.usuarios)) DB.config.usuarios = [];
+  // nunca puede quedarse sin nadie de administración
+  if(!DB.config.usuarios.some(function(u){ return u.rol==='admin'; })){
+    ADMINS_POR_DEFECTO.forEach(function(e){
+      if(!DB.config.usuarios.some(function(u){ return u.email===e; })) DB.config.usuarios.push({email:e, rol:'admin'});
+      else DB.config.usuarios.forEach(function(u){ if(u.email===e) u.rol='admin'; });
+    });
+  }
+  return DB.config.usuarios;
+}
+function rolDe(email){
+  const e = normEmail(email);
+  const u = usuariosConfig().filter(function(x){ return x.email===e; })[0];
+  return u ? u.rol : 'usuario';
+}
+function rolActual(){ return CLOUD_MODE ? rolDe(currentUserEmail) : 'admin'; }
+function esAdmin(){ return rolActual()==='admin'; }
+function aplicarRol(){ if(document.body) document.body.classList.toggle('rol-usuario', !esAdmin()); }
+// Bloqueo en fase de captura: corre antes que cualquier otro listener del CRM.
+document.addEventListener('click', function(e){
+  if(esAdmin()) return;
+  const t = e.target.closest ? e.target.closest(ACCIONES_SOLO_ADMIN) : null;
+  const nav = e.target.closest ? e.target.closest('[data-nav]') : null;
+  if(t || (nav && RUTAS_SOLO_ADMIN.indexOf(nav.getAttribute('data-nav'))!==-1)){
+    e.stopImmediatePropagation(); e.preventDefault();
+    toast('Esto solo lo puede hacer administración.', true);
+  }
+}, true);
+function usuariosPanelHTML(){
+  const lista = usuariosConfig();
+  let html = '<div class="panel"><h3>Usuarios y permisos</h3>';
+  html += '<div class="small-muted" style="margin-bottom:12px"><b>Administración</b>: todo. <b>Usuario</b>: clientes, vehículos, avisos, revisiones, presupuestos, ejecuciones, garantías y reclamaciones; no ve facturas, Modelo 347 ni Sistema, y no puede borrar nada. '
+    + 'La cuenta (email y contraseña) se crea en Supabase → Authentication → Users; aquí solo se elige su rol. Un email que no esté en la lista entra como usuario.</div>';
+  html += '<table><thead><tr><th>Email</th><th>Rol</th><th></th></tr></thead><tbody>';
+  lista.forEach(function(u, i){
+    const yo = normEmail(currentUserEmail)===u.email;
+    html += '<tr><td>'+esc(u.email)+(yo?' <span class="small-muted">(tú)</span>':'')+'</td>'
+      + '<td><select data-act="usuarioRol" data-i="'+i+'"'+(yo?' disabled':'')+'>'
+      + '<option value="admin"'+(u.rol==='admin'?' selected':'')+'>Administración</option>'
+      + '<option value="usuario"'+(u.rol==='usuario'?' selected':'')+'>Usuario</option></select></td>'
+      + '<td>'+(yo?'':'<button class="btn small" data-act="usuarioQuitar" data-i="'+i+'">Quitar</button>')+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  html += '<div class="formgrid" style="margin-top:12px;align-items:end">';
+  html += fld('Email del usuario','txt-usr-email','', false);
+  html += '<div class="field"><label>Rol</label><select id="sel-usr-rol"><option value="">— Selecciona —</option><option value="admin">Administración</option><option value="usuario">Usuario</option></select></div>';
+  html += '</div><div class="flexrow" style="margin-top:10px"><div class="spacer"></div><button class="btn primary" data-act="usuarioAnadir">Añadir a la lista</button></div>';
+  html += '</div>';
+  return html;
+}
+function hayOtroAdmin(i){ return usuariosConfig().some(function(u, j){ return j!==i && u.rol==='admin'; }); }
+document.addEventListener('click', function(e){
+  const b = e.target.closest ? e.target.closest('[data-act="usuarioAnadir"],[data-act="usuarioQuitar"]') : null;
+  if(!b || !esAdmin()) return;
+  const lista = usuariosConfig();
+  if(b.getAttribute('data-act')==='usuarioAnadir'){
+    const email = normEmail((document.getElementById('txt-usr-email')||{}).value);
+    const rol = (document.getElementById('sel-usr-rol')||{}).value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Escribe un email válido.', true); return; }
+    if(!rol){ toast('Elige el rol.', true); return; }
+    if(lista.some(function(u){ return u.email===email; })){ toast('Ese email ya está en la lista.', true); return; }
+    lista.push({email:email, rol:rol});
+    logActivity('Usuario '+email+' añadido como '+(rol==='admin'?'administración':'usuario'));
+    save(); renderApp(); toast('Añadido. Recuerda crear su cuenta en Supabase.');
+  }else{
+    const i = Number(b.getAttribute('data-i'));
+    const u = lista[i]; if(!u) return;
+    if(u.rol==='admin' && !hayOtroAdmin(i)){ toast('Tiene que quedar al menos una cuenta de administración.', true); return; }
+    confirmModal('¿Quitar a '+u.email+' de la lista? Si sigue teniendo cuenta en Supabase, entrará como usuario.', function(){
+      lista.splice(i, 1);
+      logActivity('Usuario '+u.email+' quitado de la lista de permisos');
+      save(); renderApp();
+    });
+  }
+});
+document.addEventListener('change', function(e){
+  const s = e.target;
+  if(!s || s.getAttribute('data-act')!=='usuarioRol' || !esAdmin()) return;
+  const i = Number(s.getAttribute('data-i'));
+  const u = usuariosConfig()[i]; if(!u) return;
+  if(s.value!=='admin' && u.rol==='admin' && !hayOtroAdmin(i)){ toast('Tiene que quedar al menos una cuenta de administración.', true); renderApp(); return; }
+  u.rol = s.value==='admin' ? 'admin' : 'usuario';
+  logActivity('Rol de '+u.email+' cambiado a '+(u.rol==='admin'?'administración':'usuario'));
+  save(); renderApp();
+});
+
 const NAV = [
   {sec:'General', items:[
     {route:'dashboard', label:'Dashboard', ic:'▣'},
@@ -1348,9 +1452,12 @@ const NAV = [
 ];
 function renderNav(){
   let html = '';
+  const admin = esAdmin();
   NAV.forEach(group=>{
+    const items = group.items.filter(function(it){ return admin || RUTAS_SOLO_ADMIN.indexOf(it.route)===-1; });
+    if(items.length===0) return;
     html += '<div class="navsec">'+group.sec+'</div>';
-    group.items.forEach(it=>{
+    items.forEach(it=>{
       const active = it.route===currentRoute ? ' active':'';
       let badge = '';
       if(it.route==='alertas'){
@@ -1395,6 +1502,8 @@ window.addEventListener('popstate', (e)=>{
 const TITLES = {dashboard:'Dashboard', clientes:'Clientes', vehiculos:'Vehículos', avisos:'Avisos / Órdenes de trabajo', revisiones:'Revisiones', presupuestos:'Presupuestos', ejecuciones:'Ejecuciones', facturas:'Facturación', alertas:'Alertas', historial:'Historial de actividad', modelo347:'Modelo 347', backup:'Copia de seguridad', garantias:'Garantías', reclamaciones:'Reclamaciones'};
 
 function renderApp(){
+  aplicarRol();
+  if(!esAdmin() && RUTAS_SOLO_ADMIN.indexOf(currentRoute)!==-1) currentRoute = 'dashboard';
   renderNav();
   document.getElementById('pageTitle').textContent = TITLES[currentRoute] || 'Dashboard';
   const view = document.getElementById('view');
@@ -1476,11 +1585,13 @@ function renderDashboard(){
   let html = '<div class="grid-kpi">';
   html += kpiCard('Avisos activos', activos, activos+' en curso de un total de '+DB.avisos.length);
   html += kpiCard('Vehículos en taller', enTaller, 'en revisión o ejecución ahora mismo');
-  html += kpiCard('Facturado este mes', fmtMoney(facturadoMes), thisMonth);
-  html += kpiCard('Pendiente de cobro', fmtMoney(pendienteCobro), DB.facturas.filter(f=>f.estado!=='cobrada').length+' factura(s)', true);
+  if(esAdmin()){
+    html += kpiCard('Facturado este mes', fmtMoney(facturadoMes), thisMonth);
+    html += kpiCard('Pendiente de cobro', fmtMoney(pendienteCobro), DB.facturas.filter(f=>f.estado!=='cobrada').length+' factura(s)', true);
+  }
   html += '</div>';
 
-  if(facturasPendientesEmitir>0){
+  if(facturasPendientesEmitir>0 && esAdmin()){
     html += '<div class="panel" style="border-color:#6b2410;background:linear-gradient(90deg,var(--accent-dim),var(--panel))">';
     html += '<div class="flexrow"><span style="font-size:18px">🧾</span><div><b>'+facturasPendientesEmitir+' factura(s) pendiente(s) de emitir.</b><div class="small-muted">Revisa el módulo de Facturación para completarlas.</div></div><div class="spacer"></div><button class="btn primary small" data-nav="facturas">Ir a facturación</button></div>';
     html += '</div>';
@@ -3360,7 +3471,8 @@ function renderBackup(){
   const emp = DB.config.empresa;
   const raw = localStorage.getItem(STORAGE_KEY) || '';
   const sizeKb = (raw.length/1024).toFixed(1);
-  let html = '<div class="panel"><h3>Datos de la empresa</h3>';
+  let html = usuariosPanelHTML();
+  html += '<div class="panel"><h3>Datos de la empresa</h3>';
   html += '<div class="small-muted" style="margin-bottom:12px">Estos datos aparecen en los PDF de presupuestos y facturas.</div>';
   html += '<div class="formgrid">';
   html += fld('Nombre de la empresa','txt-emp-nombre', emp.nombre, true, 'full');
@@ -4445,7 +4557,7 @@ function renderSidebarUser(){
   const el = document.getElementById('sidebarUser');
   if(!el) return;
   if(!CLOUD_MODE){ el.innerHTML=''; return; }
-  el.innerHTML = '<div class="small-muted" style="margin-bottom:6px;word-break:break-all">'+esc(currentUserEmail||'')+'</div><button class="btn small" id="btnLogout" style="width:100%">Cerrar sesión</button>';
+  el.innerHTML = '<span class="rol-chip '+(esAdmin()?'admin':'usuario')+'">'+(esAdmin()?'Administración':'Usuario')+'</span><div class="small-muted" style="margin-bottom:6px;word-break:break-all">'+esc(currentUserEmail||'')+'</div><button class="btn small" id="btnLogout" style="width:100%">Cerrar sesión</button>';
 }
 function setupRealtime(){
   if(!supa) return;
