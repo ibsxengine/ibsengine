@@ -412,6 +412,43 @@ input, select, textarea, button{min-height:38px;}
 textarea{min-height:60px;}
 
 
+
+/* ---------- Orden de trabajo ---------- */
+.ot-grid{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:18px;align-items:start;}
+@media(max-width:760px){.ot-grid{grid-template-columns:1fr;}}
+.ot-diagram{background:#0c0c0e;border:1px solid #2b201c;border-radius:4px;padding:10px;position:relative;}
+.ot-diagram svg{width:100%;height:auto;display:block;}
+.ot-diagram .z{fill:#1d1c20;stroke:#5c5552;stroke-width:1.4;cursor:pointer;transition:fill .12s;}
+.ot-diagram .z:hover{fill:#2c2622;stroke:#ffb21e;}
+.ot-diagram .z.reparar{fill:rgba(255,106,0,.55);stroke:#ff6a00;}
+.ot-diagram .z.danio{fill:url(#otHatch);stroke:#4aa3ff;}
+.ot-diagram .glass{fill:#16242e;}
+.ot-diagram .wheel{fill:#050505;stroke:#3a3532;stroke-width:1.2;cursor:pointer;}
+.ot-diagram .wheel.reparar{fill:#ff6a00;}
+.ot-diagram .wheel.danio{fill:url(#otHatch);stroke:#4aa3ff;}
+.ot-diagram .lbl{font-family:var(--cond);font-size:10px;fill:#6d625e;letter-spacing:1px;text-anchor:middle;pointer-events:none;text-transform:uppercase;}
+.ot-modo{display:flex;gap:6px;margin-bottom:10px;}
+.ot-modo button{flex:1;}
+.ot-modo .on-reparar{background:#3d1309;border-color:#ff6a00;color:#ffb21e;}
+.ot-modo .on-danio{background:#0f2233;border-color:#4aa3ff;color:#9cd0ff;}
+.ot-leyenda{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:8px;flex-wrap:wrap;}
+.ot-leyenda i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px;}
+.ot-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ot-chip{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:2px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;}
+.ot-chip.on{border-color:var(--accent);background:var(--accent-dim);color:#fff;}
+.ot-zonas{width:100%;margin-top:6px;}
+.ot-zonas td{padding:5px 6px;font-size:12.5px;vertical-align:middle;}
+.ot-zonas input{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 8px;font:inherit;font-size:12.5px;}
+.ot-tag{white-space:nowrap;font-family:var(--cond);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:2px;}
+.ot-tag.reparar{background:#3d1309;color:#ff8a3d;}
+.ot-tag.danio{background:#0f2233;color:#9cd0ff;}
+.ot-fuel{display:flex;gap:4px;}
+.ot-fuel span{flex:1;text-align:center;border:1px solid var(--line);padding:6px 0;font-size:11.5px;font-weight:700;cursor:pointer;border-radius:2px;color:var(--muted);}
+.ot-fuel span.on{background:var(--accent);border-color:var(--accent);color:#170600;}
+.ot-firma{background:#fff;border-radius:3px;width:100%;height:150px;touch-action:none;display:block;cursor:crosshair;}
+.ot-firma-img{background:#fff;border-radius:3px;width:100%;height:150px;object-fit:contain;display:block;}
+.ot-sec{font-family:var(--cond);font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#cfc8c4;margin:16px 0 8px;}
+.ot-sec:first-child{margin-top:0;}
 /* =========================================================
    JC CARS — identidad visual (sobrescribe el tema base)
 ========================================================= */
@@ -812,12 +849,16 @@ async function loadDB(){
   if(!DB.config) DB.config = { empresa:{}, modelo347Umbral:3005.06 };
   if(!DB.garantias) DB.garantias = [];
   if(!DB.reclamaciones) DB.reclamaciones = [];
+  if(!DB.ordenes) DB.ordenes = [];
   if(!DB.alertasManuales) DB.alertasManuales = [];
   if(!DB.alertasDescartadas) DB.alertasDescartadas = {};
   ensureConfigDefaults();
 }
 function ensureConfigDefaults(){
   usuariosConfig();
+  if(!Array.isArray(DB.ordenes)) DB.ordenes = [];
+  otEjemploUnaVez();
+  if(!DB.config.rolesV2){ if(!usuariosConfig().some(function(u){ return u.email==='admin@jccars.es'; })) usuariosConfig().push({email:'admin@jccars.es', rol:'admin'}); DB.config.rolesV2 = true; }
   // Datos de empresa vacíos: los rellena JC Cars en Sistema → Datos de empresa.
   const defaults = {
     nombre:'JC Cars', cif:'', direccion:'',
@@ -878,9 +919,9 @@ const WA_EVENTOS = [
   {id:'aviso_terminado',        label:'Aviso · Terminado',          estado:'Terminado'},
   {id:'aviso_entregado',        label:'Aviso · Entregado',          estado:'Entregado'},
   {id:'factura_emitida',        label:'Factura emitida',            estado:null},
+  {id:'orden_trabajo',          label:'Orden de trabajo',           estado:null},
 ];
-function ensureWhatsappDefaults(){
-  const defaults = {
+const WA_DEFAULTS = {
     aviso_en_revision:   'Hola [nombre], ya estamos revisando tu vehículo [matricula]. Te avisamos en cuanto tengamos el diagnóstico.\n\nPuedes ver cómo va en cualquier momento aquí:\n[enlace_estado]\n\n— [taller]',
     aviso_revisado:      'Hola [nombre], ya hemos revisado tu vehículo [matricula]. En breve te enviamos el presupuesto.\n\nPuedes ver cómo va en cualquier momento aquí:\n[enlace_estado]\n\n— [taller]',
     presupuesto_enviado: 'Hola [nombre], ya tienes preparado el presupuesto de tu [marca] [modelo] ([matricula]). Cuando puedas, dinos si te parece bien para ponernos con ello. — [taller]',
@@ -889,7 +930,10 @@ function ensureWhatsappDefaults(){
     aviso_terminado:     'Hola [nombre], tu vehículo [matricula] ya está listo. Puedes pasar a recogerlo cuando te venga bien. — [taller]',
     aviso_entregado:     'Hola [nombre], gracias por confiar en nosotros. Cualquier cosa que necesites, aquí estamos. — [taller]',
     factura_emitida:     'Hola [nombre], te pasamos la factura del trabajo realizado en tu vehículo [matricula]. Gracias por confiar en nosotros. — [taller]',
-  };
+  orden_trabajo:       'Hola [nombre], te dejamos la orden de trabajo [numero_ot] de tu [marca] [modelo] ([matricula]) con lo que hemos revisado al recibirlo.\n\nPuedes ver cómo va en cualquier momento aquí:\n[enlace_estado]\n\n— [taller]',
+};
+function ensureWhatsappDefaults(){
+  const defaults = WA_DEFAULTS;
   // textos por defecto antiguos (sin enlace de estado): si siguen tal cual, se actualizan
   const viejos = {
     aviso_en_revision:  'Hola [nombre], estamos revisando tu vehículo [matricula]. Te avisamos en cuanto tengamos el diagnóstico. — [taller]',
@@ -944,6 +988,10 @@ function rellenarPlantilla(texto, datos){
     '[numero_aviso]': datos.numeroAviso || '',
     '[taller]':       emp.nombre || 'el taller',
     '[enlace_estado]': datos.enlaceEstado || '',
+    '[numero_ot]':    datos.numeroOT || '',
+    '[numero_presupuesto]': datos.numeroPresupuesto || '',
+    '[numero_factura]': datos.numeroFactura || '',
+    '[total]':        datos.total || '',
   };
   let out = texto || '';
   if(!datos.enlaceEstado){
@@ -968,6 +1016,10 @@ function contextoNotificacion(opts){
     modelo: veh ? veh.modelo : '',
     numeroAviso: a ? a.numero : '',
     enlaceEstado: enlaceEstadoVehiculo(veh),
+    numeroOT: (opts.extra||{}).numeroOT || '',
+    numeroPresupuesto: (opts.extra||{}).numeroPresupuesto || '',
+    numeroFactura: (opts.extra||{}).numeroFactura || '',
+    total: (opts.extra||{}).total || '',
   };
 }
 /* ---------------------------------------------------------
@@ -1421,9 +1473,9 @@ function computeAlerts(){
    sin Sistema y sin borrar). Se gestionan en Sistema → Usuarios.
    Ojo: es un control de la aplicación, no de la base de datos.
 ========================================================= */
-const ADMINS_POR_DEFECTO = ['ibs@jccars.es','administracion@jccars.es'];
+const ADMINS_POR_DEFECTO = ['ibs@jccars.es','administracion@jccars.es','admin@jccars.es'];
 const RUTAS_SOLO_ADMIN = ['facturas','modelo347','backup'];
-const ACCIONES_SOLO_ADMIN = '[data-act^="eliminar"],[data-open="factura"],[data-act="pdfFactura"],[data-act="csvFactura"],[data-act="cambiarEstadoFactura"],[data-act="nuevaFacturaRapida"],[data-act="guardarFacturaRapida"]';
+const ACCIONES_SOLO_ADMIN = '[data-act^="eliminar"],[data-open="factura"],[data-act="pdfFactura"],[data-act="csvFactura"],[data-act="cambiarEstadoFactura"],[data-act="nuevaFacturaRapida"],[data-act="guardarFacturaRapida"],[data-act="emailFactura"]';
 function normEmail(e){ return String(e||'').trim().toLowerCase(); }
 function usuariosConfig(){
   if(!DB.config) DB.config = {};
@@ -1534,6 +1586,441 @@ const ICONOS = (function(){
     backup: s('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>')
   };
 })();
+/* =========================================================
+   ÓRDENES DE TRABAJO — parte de recepción del vehículo
+   Dibujo por tipo de vehículo con zonas que se marcan como
+   "a reparar" o "daño previo", sistemas mecánicos, datos de
+   recepción, firma del cliente y PDF.
+========================================================= */
+const OT_TIPOS = [
+  {id:'turismo', label:'Turismo'}, {id:'suv', label:'SUV / 4x4'},
+  {id:'furgoneta', label:'Furgoneta'}, {id:'moto', label:'Moto'}
+];
+const OT_SISTEMAS = ['Motor','Frenos','Suspensión','Dirección','Embrague / caja','Escape','Electricidad','Climatización','Neumáticos','Distribución','Pre-ITV','Diagnosis'];
+const OT_COMBUSTIBLE = ['Reserva','1/4','1/2','3/4','Lleno'];
+const OT_ZONAS_NOMBRE = {
+  paragolpes_del:'Paragolpes delantero', capo:'Capó', parabrisas:'Parabrisas', techo:'Techo',
+  luna_tras:'Luna trasera', maletero:'Maletero / portón', paragolpes_tras:'Paragolpes trasero',
+  aleta_del_izq:'Aleta delantera izquierda', aleta_del_der:'Aleta delantera derecha',
+  puerta_del_izq:'Puerta delantera izquierda', puerta_del_der:'Puerta delantera derecha',
+  puerta_tras_izq:'Puerta trasera izquierda', puerta_tras_der:'Puerta trasera derecha',
+  aleta_tras_izq:'Aleta trasera izquierda', aleta_tras_der:'Aleta trasera derecha',
+  retrovisor_izq:'Retrovisor izquierdo', retrovisor_der:'Retrovisor derecho',
+  rueda_del_izq:'Rueda delantera izquierda', rueda_del_der:'Rueda delantera derecha',
+  rueda_tras_izq:'Rueda trasera izquierda', rueda_tras_der:'Rueda trasera derecha',
+  lateral_izq:'Lateral de carga izquierdo', lateral_der:'Lateral de carga derecho',
+  puertas_tras:'Puertas traseras',
+  moto_rueda_del:'Rueda delantera', moto_horquilla:'Horquilla / dirección', moto_faro:'Faro y cúpula',
+  moto_manillar:'Manillar y mandos', moto_deposito:'Depósito', moto_carenado_izq:'Carenado izquierdo',
+  moto_carenado_der:'Carenado derecho', moto_motor:'Motor', moto_asiento:'Asiento', moto_colin:'Colín',
+  moto_escape:'Escape', moto_rueda_tras:'Rueda trasera', moto_basculante:'Basculante / transmisión'
+};
+function otNombreZona(z){ return OT_ZONAS_NOMBRE[z] || z; }
+function otDeAviso(avisoId){ return (DB.ordenes||[]).filter(function(o){ return o.avisoId===avisoId; })[0] || null; }
+function getOT(id){ return (DB.ordenes||[]).filter(function(o){ return o.id===id; })[0] || null; }
+
+/* --- dibujo: vista superior, frente arriba --- */
+function otPlantaCoche(tipo){
+  // proporciones por tipo: semiancho, y de cada tramo
+  const P = {
+    turismo:   {w:70, y:[22,46,150,188,322,356,468,494]},
+    suv:       {w:78, y:[18,42,138,172,338,368,470,498]},
+    furgoneta: {w:80, y:[14,38,96,134,0,0,476,504]}
+  }[tipo] || {w:70, y:[22,46,150,188,322,356,468,494]};
+  const cx = 130, W = P.w, y = P.y, s = W-6;
+  const L = function(x){ return cx - x; }, R = function(x){ return cx + x; };
+  const poly = function(z, pts, cls){ return '<polygon class="z'+(cls?' '+cls:'')+'" data-zona="'+z+'" points="'+pts.map(function(p){ return p[0]+','+p[1]; }).join(' ')+'"/>'; };
+  const lado = function(side){ // side: 'izq' o 'der'
+    const X = side==='izq' ? L : R;
+    let g = '';
+    g += poly('aleta_del_'+side, [[X(W-4),y[1]+6],[X(s-4),y[1]],[X(s-6),y[2]],[X(W),y[2]]]);
+    if(tipo==='furgoneta'){
+      g += poly('puerta_del_'+side, [[X(W),y[2]+2],[X(s-6),y[2]+2],[X(s-6),y[3]+70],[X(W),y[3]+70]]);
+      g += poly('lateral_'+side, [[X(W),y[3]+72],[X(s-6),y[3]+72],[X(s-6),y[6]-4],[X(W),y[6]-4]]);
+    }else{
+      const mid = Math.round((y[3]+y[4])/2);
+      g += poly('puerta_del_'+side, [[X(W),y[2]+2],[X(s-6),y[2]+2],[X(s-8),mid],[X(W+1),mid]]);
+      g += poly('puerta_tras_'+side, [[X(W+1),mid+2],[X(s-8),mid+2],[X(s-6),y[4]+2],[X(W),y[4]+2]]);
+      g += poly('aleta_tras_'+side, [[X(W),y[4]+4],[X(s-6),y[4]+4],[X(s-4),y[6]],[X(W-4),y[6]-8]]);
+    }
+    // retrovisor
+    g += '<rect class="z" data-zona="retrovisor_'+side+'" x="'+(side==='izq'?L(W+16):R(W+2))+'" y="'+(y[2]+6)+'" width="14" height="18" rx="3"/>';
+    return g;
+  };
+  // ruedas (debajo de la carrocería)
+  const rueda = function(z, x, yy){ return '<rect class="wheel" data-zona="'+z+'" x="'+x+'" y="'+yy+'" width="16" height="52" rx="5"/>'; };
+  const wy1 = y[1]+22, wy2 = (tipo==='furgoneta' ? y[6]-80 : y[5]+14);
+  let svg = '';
+  svg += rueda('rueda_del_izq', L(W+9), wy1) + rueda('rueda_del_der', R(W-7), wy1);
+  svg += rueda('rueda_tras_izq', L(W+9), wy2) + rueda('rueda_tras_der', R(W-7), wy2);
+  svg += '<rect class="z" data-zona="paragolpes_del" x="'+L(s)+'" y="'+y[0]+'" width="'+(2*s)+'" height="'+(y[1]-y[0])+'" rx="12"/>';
+  svg += poly('capo', [[L(s-4),y[1]],[R(s-4),y[1]],[R(s-6),y[2]],[L(s-6),y[2]]]);
+  svg += poly('parabrisas', [[L(s-6),y[2]],[R(s-6),y[2]],[R(s-14),y[3]],[L(s-14),y[3]]], 'glass');
+  if(tipo==='furgoneta'){
+    svg += poly('techo', [[L(s-14),y[3]],[R(s-14),y[3]],[R(s-14),y[6]-4],[L(s-14),y[6]-4]]);
+    svg += '<rect class="z" data-zona="paragolpes_tras" x="'+L(s)+'" y="'+y[6]+'" width="'+(2*s)+'" height="'+(y[7]-y[6])+'" rx="6"/>';
+    svg += poly('puertas_tras', [[L(s-14),y[6]-4],[R(s-14),y[6]-4],[R(s-10),y[6]],[L(s-10),y[6]]]);
+  }else{
+    svg += poly('techo', [[L(s-14),y[3]],[R(s-14),y[3]],[R(s-14),y[4]],[L(s-14),y[4]]]);
+    svg += poly('luna_tras', [[L(s-14),y[4]],[R(s-14),y[4]],[R(s-6),y[5]],[L(s-6),y[5]]], 'glass');
+    svg += poly('maletero', [[L(s-6),y[5]],[R(s-6),y[5]],[R(s-4),y[6]],[L(s-4),y[6]]]);
+    svg += '<rect class="z" data-zona="paragolpes_tras" x="'+L(s)+'" y="'+y[6]+'" width="'+(2*s)+'" height="'+(y[7]-y[6])+'" rx="12"/>';
+  }
+  svg += lado('izq') + lado('der');
+  svg += '<text class="lbl" x="130" y="'+(y[0]-6 > 8 ? y[0]-6 : 10)+'">Delante</text>';
+  svg += '<text class="lbl" x="130" y="'+(y[7]+14)+'">Detrás</text>';
+  svg += '<text class="lbl" x="'+L(W+30)+'" y="270" transform="rotate(-90 '+L(W+30)+' 270)">Izquierda</text>';
+  svg += '<text class="lbl" x="'+R(W+30)+'" y="270" transform="rotate(90 '+R(W+30)+' 270)">Derecha</text>';
+  return svg;
+}
+function otPlantaMoto(){
+  let s = '';
+  s += '<rect class="wheel" data-zona="moto_rueda_del" x="118" y="26" width="24" height="96" rx="10"/>';
+  s += '<rect class="wheel" data-zona="moto_rueda_tras" x="116" y="392" width="28" height="104" rx="11"/>';
+  s += '<polygon class="z" data-zona="moto_horquilla" points="112,112 148,112 144,150 116,150"/>';
+  s += '<rect class="z" data-zona="moto_manillar" x="56" y="150" width="148" height="18" rx="9"/>';
+  s += '<polygon class="z" data-zona="moto_faro" points="104,96 156,96 162,148 98,148"/>';
+  s += '<polygon class="z" data-zona="moto_deposito" points="98,172 162,172 168,244 92,244"/>';
+  s += '<polygon class="z" data-zona="moto_carenado_izq" points="70,176 96,172 90,300 64,286"/>';
+  s += '<polygon class="z" data-zona="moto_carenado_der" points="190,176 164,172 170,300 196,286"/>';
+  s += '<rect class="z" data-zona="moto_motor" x="94" y="248" width="72" height="62" rx="6"/>';
+  s += '<polygon class="z" data-zona="moto_asiento" points="100,314 160,314 156,372 104,372"/>';
+  s += '<polygon class="z" data-zona="moto_colin" points="104,374 156,374 150,400 110,400"/>';
+  s += '<polygon class="z" data-zona="moto_basculante" points="108,402 116,402 116,470 108,470"/>';
+  s += '<rect class="z" data-zona="moto_escape" x="168" y="330" width="22" height="110" rx="8"/>';
+  s += '<text class="lbl" x="130" y="16">Delante</text><text class="lbl" x="130" y="512">Detrás</text>';
+  return s;
+}
+function otDiagramaSVG(tipo, zonas){
+  const marcas = {};
+  (zonas||[]).forEach(function(z){ marcas[z.zona] = z.tipo; });
+  let body = tipo==='moto' ? otPlantaMoto() : otPlantaCoche(tipo);
+  body = body.replace(/data-zona="([a-z_]+)"/g, function(m, id){
+    return m + (marcas[id] ? ' data-marca="'+marcas[id]+'"' : '');
+  }).replace(/class="(z|wheel)([^"]*)" data-zona="([a-z_]+)"( data-marca="(reparar|danio)")?/g, function(m, base, extra, id, _x, marca){
+    return 'class="'+base+extra+(marca?' '+marca:'')+'" data-zona="'+id+'" data-act-zona="'+id+'"';
+  });
+  return '<svg viewBox="0 0 260 520" xmlns="http://www.w3.org/2000/svg">'
+    + '<defs><pattern id="otHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(74,163,255,.25)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#4aa3ff" stroke-width="2.4"/></pattern></defs>'
+    + body + '</svg>';
+}
+
+/* --- borrador de la orden mientras está abierta (los modales se repintan) --- */
+let otDraft = null;
+let otModo = 'reparar';
+function otNuevoBorrador(avisoId){
+  const a = getAviso(avisoId);
+  const veh = a ? getVehiculo(a.vehiculoId) : null;
+  return {
+    id:null, avisoId:avisoId, clienteId:a?a.clienteId:'', vehiculoId:a?a.vehiculoId:'',
+    numero:'', fecha:todayISO(), tipoVehiculo:(veh && veh.tipo) || 'turismo',
+    km: a && a.kmEntrada ? String(a.kmEntrada) : (veh && veh.km ? String(veh.km) : ''),
+    combustible:'', sistemas:[], zonas:[], trabajos: a ? (a.descripcion||'') : '',
+    observaciones:'', objetos:'', firma:'', firmaNombre:'', estado:'abierta'
+  };
+}
+function abrirOT(avisoId){
+  const existente = otDeAviso(avisoId);
+  otDraft = existente ? JSON.parse(JSON.stringify(existente)) : otNuevoBorrador(avisoId);
+  otModo = 'reparar';
+  openModal(function(){ return otModal(); });
+}
+function otModal(){
+  const o = otDraft; if(!o) return '<div class="modal"><div class="modal-body">Orden no disponible.</div></div>';
+  const a = getAviso(o.avisoId), cli = getCliente(o.clienteId), veh = getVehiculo(o.vehiculoId);
+  let html = mHead((o.numero ? 'Orden de trabajo '+o.numero : 'Nueva orden de trabajo'));
+  html += '<div class="modal-body">';
+  html += '<div class="small-muted" style="margin-bottom:12px">'+esc(cli?cli.nombre:'—')+' · <b style="color:var(--text)">'+esc(veh?veh.matricula:'')+'</b> '+esc(veh?(veh.marca+' '+veh.modelo):'')+(a?' · Aviso '+esc(a.numero):'')+'</div>';
+  html += '<div class="ot-grid"><div>';
+  html += '<div class="ot-sec">Tipo de vehículo</div><div class="ot-chips" style="margin-bottom:12px">';
+  OT_TIPOS.forEach(function(t){ html += '<span class="ot-chip'+(o.tipoVehiculo===t.id?' on':'')+'" data-ot-tipo="'+t.id+'">'+t.label+'</span>'; });
+  html += '</div>';
+  html += '<div class="ot-modo"><button class="btn small '+(otModo==='reparar'?'on-reparar':'')+'" data-ot-modo="reparar">Marcar: a reparar</button><button class="btn small '+(otModo==='danio'?'on-danio':'')+'" data-ot-modo="danio">Marcar: daño previo</button></div>';
+  html += '<div class="ot-diagram">'+otDiagramaSVG(o.tipoVehiculo, o.zonas)+'</div>';
+  html += '<div class="ot-leyenda"><span><i style="background:#ff6a00"></i>A reparar</span><span><i style="background:repeating-linear-gradient(45deg,#4aa3ff 0 2px,#0f2233 2px 5px)"></i>Daño previo (ya venía así)</span><span>Toca otra vez para quitar</span></div>';
+  html += '</div><div>';
+  html += '<div class="ot-sec">Zonas marcadas</div>';
+  if(o.zonas.length===0){ html += '<div class="small-muted">Toca en el dibujo las partes del vehículo que se van a tocar o que ya traen daños.</div>'; }
+  else{
+    html += '<table class="ot-zonas"><tbody>';
+    o.zonas.forEach(function(z, i){
+      html += '<tr><td style="width:42%">'+esc(otNombreZona(z.zona))+'</td><td style="width:104px"><span class="ot-tag '+z.tipo+'">'+(z.tipo==='reparar'?'A reparar':'Daño previo')+'</span></td>'
+        + '<td><input data-ot-zonanota="'+i+'" value="'+esc(z.nota||'')+'" placeholder="Nota (rayón, golpe, cambiar…)"></td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  html += '<div class="ot-sec">Sistemas a revisar</div><div class="ot-chips">';
+  OT_SISTEMAS.forEach(function(s){ html += '<span class="ot-chip'+(o.sistemas.indexOf(s)!==-1?' on':'')+'" data-ot-sistema="'+esc(s)+'">'+esc(s)+'</span>'; });
+  html += '</div>';
+  html += '<div class="ot-sec">Recepción</div><div class="formgrid">';
+  html += '<div class="field"><label>Fecha</label><input type="date" data-ot="fecha" value="'+esc(o.fecha)+'"></div>';
+  html += '<div class="field"><label>Kilómetros</label><input type="number" data-ot="km" value="'+esc(o.km)+'"></div>';
+  html += '<div class="field full"><label>Combustible</label><div class="ot-fuel">';
+  OT_COMBUSTIBLE.forEach(function(c){ html += '<span class="'+(o.combustible===c?'on':'')+'" data-ot-fuel="'+c+'">'+c+'</span>'; });
+  html += '</div></div>';
+  html += '<div class="field full"><label>Trabajos que pide el cliente</label><textarea data-ot="trabajos" rows="3">'+esc(o.trabajos)+'</textarea></div>';
+  html += '<div class="field full"><label>Observaciones</label><textarea data-ot="observaciones" rows="2">'+esc(o.observaciones)+'</textarea></div>';
+  html += '<div class="field full"><label>Objetos que deja en el vehículo</label><input data-ot="objetos" value="'+esc(o.objetos)+'" placeholder="Silla de bebé, documentación…"></div>';
+  html += '</div>';
+  html += '<div class="ot-sec">Firma del cliente</div>';
+  if(o.firma){ html += '<img class="ot-firma-img" src="'+o.firma+'" alt="Firma"><div class="flexrow" style="margin-top:6px"><span class="small-muted">'+esc(o.firmaNombre||'')+'</span><div class="spacer"></div><button class="btn small" data-act="otBorrarFirma">Borrar firma</button></div>'; }
+  else { html += '<canvas id="otFirma" class="ot-firma" width="600" height="150"></canvas><div class="small-muted" style="margin-top:6px">Que el cliente firme con el dedo o el ratón. Se guarda al levantar el dedo.</div>'; }
+  html += '<div class="field" style="margin-top:8px"><label>Nombre de quien firma</label><input data-ot="firmaNombre" value="'+esc(o.firmaNombre)+'" placeholder="'+esc(cli?cli.nombre:'')+'"></div>';
+  html += '</div></div></div>';
+  html += '<div class="modal-foot"><button class="btn" data-modal-close="1">Cerrar</button>'
+    + (o.id ? '<button class="btn" data-act="otPDF">PDF</button><button class="btn" data-act="otWhatsApp">WhatsApp</button><button class="btn" data-act="otEmail">Email</button>' : '')
+    + '<button class="btn primary" data-act="otGuardar">'+(o.id?'Guardar cambios':'Crear orden')+'</button></div>';
+  return '<div class="modal wide">'+html+'</div>';
+}
+function otRepintar(){ refreshTopModal(function(){ return otModal(); }); }
+function otGuardar(silencioso){
+  const o = otDraft; if(!o) return null;
+  const veh = getVehiculo(o.vehiculoId);
+  if(veh && veh.tipo !== o.tipoVehiculo){ veh.tipo = o.tipoVehiculo; }
+  if(!o.id){
+    o.id = uid(); o.numero = nextNumero('OT','numero', DB.ordenes);
+    DB.ordenes.push(JSON.parse(JSON.stringify(o)));
+    logActivity('Orden de trabajo '+o.numero+' creada'+(getAviso(o.avisoId)?' para el aviso '+getAviso(o.avisoId).numero:''));
+  }else{
+    const i = DB.ordenes.findIndex(function(x){ return x.id===o.id; });
+    if(i!==-1) DB.ordenes[i] = JSON.parse(JSON.stringify(o));
+    logActivity('Orden de trabajo '+o.numero+' actualizada');
+  }
+  save();
+  if(!silencioso) toast('Orden de trabajo '+o.numero+' guardada.');
+  return getOT(o.id);
+}
+
+/* --- eventos (delegación global: los modales se repintan) --- */
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  const ab = e.target.closest('[data-act="abrirOT"]');
+  if(ab){ abrirOT(ab.getAttribute('data-aviso')); return; }
+  const ver = e.target.closest('[data-act="verOT"]');
+  if(ver){ const o = getOT(ver.getAttribute('data-id')); if(o) abrirOT(o.avisoId); return; }
+  if(!otDraft || !e.target.closest('.modal')) return;
+  const zona = e.target.closest('[data-act-zona]');
+  if(zona){
+    const id = zona.getAttribute('data-act-zona');
+    const i = otDraft.zonas.findIndex(function(z){ return z.zona===id; });
+    if(i===-1) otDraft.zonas.push({zona:id, tipo:otModo, nota:''});
+    else if(otDraft.zonas[i].tipo!==otModo) otDraft.zonas[i].tipo = otModo;
+    else otDraft.zonas.splice(i,1);
+    otRepintar(); return;
+  }
+  const t = e.target.closest('[data-ot-tipo]');
+  if(t){
+    const nuevo = t.getAttribute('data-ot-tipo');
+    if(nuevo!==otDraft.tipoVehiculo){ otDraft.tipoVehiculo = nuevo; otDraft.zonas = []; }
+    otRepintar(); return;
+  }
+  const m = e.target.closest('[data-ot-modo]');
+  if(m){ otModo = m.getAttribute('data-ot-modo'); otRepintar(); return; }
+  const s = e.target.closest('[data-ot-sistema]');
+  if(s){
+    const v = s.getAttribute('data-ot-sistema'); const i = otDraft.sistemas.indexOf(v);
+    if(i===-1) otDraft.sistemas.push(v); else otDraft.sistemas.splice(i,1);
+    otRepintar(); return;
+  }
+  const f = e.target.closest('[data-ot-fuel]');
+  if(f){ const v = f.getAttribute('data-ot-fuel'); otDraft.combustible = otDraft.combustible===v ? '' : v; otRepintar(); return; }
+  const act = e.target.closest('[data-act^="ot"]');
+  if(!act) return;
+  const k = act.getAttribute('data-act');
+  if(k==='otBorrarFirma'){ otDraft.firma = ''; otRepintar(); }
+  else if(k==='otGuardar'){ otGuardar(false); otRepintar(); renderApp(); }
+  else if(k==='otPDF'){ const o = otGuardar(true); if(o) pdfOT(o.id); }
+  else if(k==='otWhatsApp'){ const o = otGuardar(true); if(o) dispararNotificacion('orden_trabajo', {aviso:getAviso(o.avisoId), extra:{numeroOT:o.numero}}); }
+  else if(k==='otEmail'){ const o = otGuardar(true); if(o) enviarEmail('orden_trabajo', {aviso:getAviso(o.avisoId), extra:{numeroOT:o.numero}, pdf:function(){ pdfOT(o.id); }}); }
+});
+document.addEventListener('input', function(e){
+  if(!otDraft || !e.target.getAttribute) return;
+  const k = e.target.getAttribute('data-ot');
+  if(k){ otDraft[k] = e.target.value; return; }
+  const zn = e.target.getAttribute('data-ot-zonanota');
+  if(zn!==null && otDraft.zonas[Number(zn)]) otDraft.zonas[Number(zn)].nota = e.target.value;
+});
+// firma: eventos de puntero en el documento, no en el canvas (se repinta)
+let otTrazo = null;
+function otPos(cv, e){ const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height]; }
+document.addEventListener('pointerdown', function(e){
+  if(!e.target || e.target.id!=='otFirma') return;
+  const cv = e.target, ctx = cv.getContext('2d');
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+  const p = otPos(cv, e); ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+  otTrazo = {cv:cv, ctx:ctx, n:0}; e.preventDefault();
+});
+document.addEventListener('pointermove', function(e){
+  if(!otTrazo) return; const p = otPos(otTrazo.cv, e); otTrazo.ctx.lineTo(p[0], p[1]); otTrazo.ctx.stroke(); otTrazo.n++;
+});
+document.addEventListener('pointerup', function(){
+  if(!otTrazo) return;
+  if(otTrazo.n>3 && otDraft){ otDraft.firma = otTrazo.cv.toDataURL('image/png'); }
+  otTrazo = null;
+});
+
+/* --- listado --- */
+function renderOrdenes(){
+  const lista = (DB.ordenes||[]).slice().sort(function(a,b){ return (b.fecha||'').localeCompare(a.fecha||''); });
+  let html = '<div class="panel" style="padding:0">';
+  if(lista.length===0){ html += emptyState('▤','No hay órdenes de trabajo','Ábrelas desde la ficha de un aviso con el botón “+ Orden de trabajo”.'); }
+  else{
+    html += '<table><thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vehículo</th><th>Zonas</th><th>Firma</th><th></th></tr></thead><tbody>';
+    lista.forEach(function(o){
+      const cli = getCliente(o.clienteId), veh = getVehiculo(o.vehiculoId);
+      const rep = o.zonas.filter(function(z){ return z.tipo==='reparar'; }).length, dan = o.zonas.length - rep;
+      html += '<tr class="rowhover"><td class="clickable" data-act="verOT" data-id="'+o.id+'">'+esc(o.numero)+'</td><td>'+fmtDate(o.fecha)+'</td><td>'+esc(cli?cli.nombre:'—')+'</td>'
+        + '<td>'+esc(veh?veh.matricula:'—')+'</td><td>'+(rep?'<span class="ot-tag reparar">'+rep+' a reparar</span> ':'')+(dan?'<span class="ot-tag danio">'+dan+' daño previo</span>':'')+(o.zonas.length?'':'—')+'</td>'
+        + '<td>'+(o.firma?'✓':'<span class="small-muted">Sin firmar</span>')+'</td><td><button class="btn small" data-act="verOT" data-id="'+o.id+'">Abrir</button></td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  return html + '</div>';
+}
+
+/* --- PDF --- */
+function pdfOT(id){
+  const o = getOT(id); if(!o) return;
+  const cli = getCliente(o.clienteId), veh = getVehiculo(o.vehiculoId), a = getAviso(o.avisoId);
+  let svg = otDiagramaSVG(o.tipoVehiculo, o.zonas)
+    .replace(/class="z( glass)?"/g, function(m, g){ return 'fill="'+(g?'#dfe7ec':'#f2f2f2')+'" stroke="#888" stroke-width="1.2"'; })
+    .replace(/class="z( glass)? reparar"/g, 'fill="#ff6a00" stroke="#c94b0e" stroke-width="1.4"')
+    .replace(/class="z( glass)? danio"/g, 'fill="url(#otHatch)" stroke="#1f6fd1" stroke-width="1.4"')
+    .replace(/class="wheel"/g, 'fill="#333" stroke="#222"').replace(/class="wheel reparar"/g, 'fill="#ff6a00" stroke="#c94b0e"').replace(/class="wheel danio"/g, 'fill="url(#otHatch)" stroke="#1f6fd1"')
+    .replace(/class="lbl"/g, 'font-size="10" fill="#888" text-anchor="middle" font-family="Arial"');
+  let b = '<div class="doc">' + docHeaderHTML('ORDEN DE TRABAJO', o.numero, o.fecha, 'presupuesto') + '<div class="body">';
+  b += clientBoxHTML(cli, veh, '<div>Km: '+esc(o.km||'—')+' · Combustible: '+esc(o.combustible||'—')+(a?' · Aviso: '+esc(a.numero):'')+'</div>');
+  b += '<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr><td style="width:44%;vertical-align:top;padding-right:14px">'
+    + '<div style="border:1px solid #ddd;padding:6px">'+svg+'</div>'
+    + '<div style="font-size:10px;color:#555;margin-top:6px"><span style="display:inline-block;width:10px;height:10px;background:#ff6a00;margin-right:4px"></span>A reparar &nbsp; <span style="display:inline-block;width:10px;height:10px;background:repeating-linear-gradient(45deg,#1f6fd1 0 2px,#fff 2px 4px);border:1px solid #1f6fd1;margin-right:4px"></span>Daño previo</div>'
+    + '</td><td style="vertical-align:top">';
+  b += '<div class="worksection"><h4>Zonas del vehículo</h4>';
+  if(o.zonas.length===0) b += '<div style="font-size:12px">Sin zonas marcadas.</div>';
+  else{
+    b += '<table style="width:100%;font-size:11.5px;border-collapse:collapse">';
+    o.zonas.forEach(function(z){ b += '<tr><td style="padding:3px 0;border-bottom:1px solid #eee">'+esc(otNombreZona(z.zona))+'</td><td style="padding:3px 6px;border-bottom:1px solid #eee;color:'+(z.tipo==='reparar'?'#c94b0e':'#1f6fd1')+';font-weight:700">'+(z.tipo==='reparar'?'A reparar':'Daño previo')+'</td><td style="padding:3px 0;border-bottom:1px solid #eee">'+esc(z.nota||'')+'</td></tr>'; });
+    b += '</table>';
+  }
+  b += '</div>';
+  if(o.sistemas.length) b += '<div class="worksection"><h4>Sistemas a revisar</h4><div style="font-size:12px">'+o.sistemas.map(esc).join(' · ')+'</div></div>';
+  if(o.trabajos) b += '<div class="worksection"><h4>Trabajos solicitados</h4><div style="font-size:12px">'+esc(o.trabajos).replace(/\n/g,'<br>')+'</div></div>';
+  if(o.observaciones) b += '<div class="worksection"><h4>Observaciones</h4><div style="font-size:12px">'+esc(o.observaciones).replace(/\n/g,'<br>')+'</div></div>';
+  if(o.objetos) b += '<div class="worksection"><h4>Objetos en el vehículo</h4><div style="font-size:12px">'+esc(o.objetos)+'</div></div>';
+  b += '</td></tr></table>';
+  b += '<div style="margin-top:18px;font-size:10.5px;color:#555">El cliente autoriza al taller a realizar la revisión y los trabajos indicados, y a mover el vehículo para pruebas. Los trabajos adicionales se comunicarán y presupuestarán antes de hacerlos.</div>';
+  b += '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div style="width:260px;text-align:center">'
+    + (o.firma ? '<img src="'+o.firma+'" style="width:240px;height:80px;object-fit:contain">' : '<div style="height:80px"></div>')
+    + '<div style="border-top:1px solid #333;font-size:11px;padding-top:4px">Firma del cliente'+(o.firmaNombre?': '+esc(o.firmaNombre):'')+'</div></div></div>';
+  b += '</div></div>';
+  openPrintWindow(b, 'Orden de trabajo '+o.numero);
+}
+
+/* --- orden de ejemplo (una sola vez, solo si están los datos de ejemplo) --- */
+function otEjemploUnaVez(){
+  if(!DB.config || DB.config.otEjemploHecho) return;
+  DB.config.otEjemploHecho = true;
+  const a = (DB.avisos||[]).filter(function(x){ return x.numero==='AV-2026-0003'; })[0];
+  const veh = a ? getVehiculo(a.vehiculoId) : null;
+  if(!a || !veh || veh.matricula!=='6734 LHC' || (DB.ordenes||[]).length) return;
+  DB.ordenes.push({id:uid(), numero:'OT-2026-0001', avisoId:a.id, clienteId:a.clienteId, vehiculoId:a.vehiculoId,
+    fecha:'2026-12-09', tipoVehiculo:'suv', km:'94120', combustible:'1/2', sistemas:['Motor','Diagnosis'],
+    zonas:[{zona:'capo', tipo:'reparar', nota:'Acceso a admisión y EGR'},{zona:'puerta_del_der', tipo:'danio', nota:'Rayón de unos 15 cm, ya venía'},{zona:'paragolpes_tras', tipo:'danio', nota:'Roce en la esquina izquierda'}],
+    trabajos:a.descripcion||'', observaciones:'El cliente necesita el coche para trabajar.', objetos:'Silla infantil en el asiento trasero',
+    firma:'', firmaNombre:'', estado:'abierta'});
+  veh.tipo = 'suv';
+}
+
+/* =========================================================
+   EMAIL — abre el programa de correo del ordenador o móvil con
+   destinatario, asunto y texto ya escritos. El PDF se abre para
+   guardarlo y adjuntarlo (un enlace mailto no puede adjuntar).
+   Plantillas editables en Sistema, con "restaurar por defecto".
+========================================================= */
+const EMAIL_EVENTOS = [
+  {id:'orden_trabajo', label:'Orden de trabajo'},
+  {id:'presupuesto',   label:'Presupuesto'},
+  {id:'factura',       label:'Factura'},
+  {id:'estado',        label:'Cambio de estado del vehículo'}
+];
+const EMAIL_DEFAULTS = {
+  orden_trabajo: {asunto:'Orden de trabajo [numero_ot] · [marca] [modelo] [matricula]',
+    cuerpo:'Hola [nombre]:\n\nTe adjuntamos la orden de trabajo [numero_ot] de tu [marca] [modelo] ([matricula]), con el estado en que lo hemos recibido y los trabajos que nos has pedido.\n\nPuedes ver cómo va en cualquier momento aquí:\n[enlace_estado]\n\nUn saludo,\n[taller]'},
+  presupuesto: {asunto:'Presupuesto [numero_presupuesto] · [marca] [modelo] [matricula]',
+    cuerpo:'Hola [nombre]:\n\nTe adjuntamos el presupuesto [numero_presupuesto] para tu [marca] [modelo] ([matricula]). Importe total: [total].\n\nCuando lo revises, dinos si te parece bien y nos ponemos con ello.\n\nUn saludo,\n[taller]'},
+  factura: {asunto:'Factura [numero_factura] · [taller]',
+    cuerpo:'Hola [nombre]:\n\nTe adjuntamos la factura [numero_factura] del trabajo realizado en tu [marca] [modelo] ([matricula]). Importe: [total].\n\nGracias por confiar en nosotros.\n\nUn saludo,\n[taller]'},
+  estado: {asunto:'Tu [marca] [modelo] ([matricula]) · [taller]',
+    cuerpo:'Hola [nombre]:\n\nTe escribimos para contarte cómo va tu vehículo [matricula].\n\nPuedes verlo en cualquier momento aquí:\n[enlace_estado]\n\nUn saludo,\n[taller]'}
+};
+function emailPlantilla(id){
+  if(!DB.config.emailPlantillas) DB.config.emailPlantillas = {};
+  const p = DB.config.emailPlantillas[id];
+  return (p && (p.asunto||p.cuerpo)) ? p : EMAIL_DEFAULTS[id];
+}
+function enviarEmail(eventoId, opts){
+  opts = opts || {};
+  const ctx = contextoNotificacion(opts);
+  const cli = ctx.cliente;
+  if(!cli){ toast('No hay cliente asociado.', true); return; }
+  const email = String(cli.email||'').trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Este cliente no tiene un email válido en su ficha.', true); return; }
+  const pl = emailPlantilla(eventoId);
+  const asunto = rellenarPlantilla(pl.asunto, ctx).replace(/\s+/g,' ').trim();
+  const cuerpo = rellenarPlantilla(pl.cuerpo, ctx);
+  if(opts.pdf) opts.pdf();
+  setTimeout(function(){
+    window.location.href = 'mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
+  }, opts.pdf ? 600 : 0);
+  logActivity('Email preparado para '+cli.nombre+' ('+eventoId+')');
+  save();
+  toast(opts.pdf ? 'Se abre tu correo con el mensaje listo. Guarda el PDF y adjúntalo antes de enviar.' : 'Se abre tu correo con el mensaje listo.');
+}
+function emailPanelHTML(){
+  let html = '<div class="panel"><h3>Mensajes de email</h3>';
+  html += '<div class="small-muted" style="margin-bottom:12px">Al pulsar <b>Enviar por email</b> se abre tu programa de correo con el destinatario, el asunto y el texto ya escritos, y el PDF para guardarlo y adjuntarlo. Nada se envía solo. '
+    + 'Puedes usar: [nombre], [matricula], [marca], [modelo], [numero_aviso], [numero_ot], [numero_presupuesto], [numero_factura], [total], [taller] y [enlace_estado].</div>';
+  EMAIL_EVENTOS.forEach(function(ev){
+    const p = emailPlantilla(ev.id);
+    html += '<div class="ot-sec">'+esc(ev.label)+'</div>';
+    html += fld('Asunto','txt-em-asunto-'+ev.id, p.asunto, false, 'full');
+    html += fldArea('Texto','txt-em-cuerpo-'+ev.id, p.cuerpo, 'full');
+    html += '<div style="margin:-8px 0 12px;text-align:right"><button class="btn small ghost" data-act="restaurarPlantilla" data-canal="email" data-ev="'+ev.id+'">Restaurar el texto por defecto</button></div>';
+  });
+  html += '<button class="btn primary" data-act="guardarPlantillasEmail">Guardar mensajes de email</button></div>';
+  return html;
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  const b = e.target.closest('[data-act="restaurarPlantilla"],[data-act="guardarPlantillasEmail"],[data-act="emailPresupuesto"],[data-act="emailFactura"]');
+  if(!b) return;
+  const act = b.getAttribute('data-act');
+  if(act==='restaurarPlantilla'){
+    const ev = b.getAttribute('data-ev');
+    if(b.getAttribute('data-canal')==='wa'){
+      const el = document.getElementById('txt-wa-'+ev); if(el) el.value = WA_DEFAULTS[ev]||'';
+    }else{
+      const a = document.getElementById('txt-em-asunto-'+ev), c = document.getElementById('txt-em-cuerpo-'+ev);
+      if(a) a.value = EMAIL_DEFAULTS[ev].asunto; if(c) c.value = EMAIL_DEFAULTS[ev].cuerpo;
+    }
+    toast('Texto por defecto puesto. Pulsa Guardar para quedártelo.');
+  }else if(act==='guardarPlantillasEmail'){
+    if(!DB.config.emailPlantillas) DB.config.emailPlantillas = {};
+    EMAIL_EVENTOS.forEach(function(ev){
+      const a = document.getElementById('txt-em-asunto-'+ev.id), c = document.getElementById('txt-em-cuerpo-'+ev.id);
+      if(a && c) DB.config.emailPlantillas[ev.id] = {asunto:a.value.trim(), cuerpo:c.value.trim()};
+    });
+    logActivity('Mensajes de email actualizados'); save(); toast('Mensajes de email guardados.');
+  }else if(act==='emailPresupuesto'){
+    const p = getPresupuesto(b.getAttribute('data-id')); if(!p) return;
+    enviarEmail('presupuesto', {aviso:getAviso(p.avisoId), cliente:getCliente(p.clienteId), vehiculo:getVehiculo(p.vehiculoId),
+      extra:{numeroPresupuesto:p.numero, total:fmtMoney(presupuestoTotal(p).total)}, pdf:function(){ pdfPresupuesto(p.id); }});
+  }else if(act==='emailFactura'){
+    const f = DB.facturas.find(function(x){ return x.id===b.getAttribute('data-id'); }); if(!f) return;
+    enviarEmail('factura', {aviso:getAviso(f.avisoId), cliente:getCliente(f.clienteId), vehiculo:getVehiculo(f.vehiculoId),
+      extra:{numeroFactura:f.numero, total:fmtMoney(f.total)}, pdf:function(){ pdfFactura(f.id); }});
+  }
+});
+
 const NAV = [
   {sec:'General', items:[
     {route:'dashboard', label:'Dashboard', ic:'▣'},
@@ -1546,6 +2033,7 @@ const NAV = [
   ]},
   {sec:'Operaciones', items:[
     {route:'avisos', label:'Avisos', ic:'✎'},
+    {route:'ordenes', label:'Órdenes de trabajo', ic:'▤'},
     {route:'revisiones', label:'Revisiones', ic:'🔍'},
     {route:'presupuestos', label:'Presupuestos', ic:'§'},
     {route:'ejecuciones', label:'Ejecuciones', ic:'⚙'},
@@ -1609,7 +2097,7 @@ window.addEventListener('popstate', (e)=>{
   renderApp();
 });
 
-const TITLES = {dashboard:'Dashboard', clientes:'Clientes', vehiculos:'Vehículos', avisos:'Avisos / Órdenes de trabajo', revisiones:'Revisiones', presupuestos:'Presupuestos', ejecuciones:'Ejecuciones', facturas:'Facturación', alertas:'Alertas', historial:'Historial de actividad', modelo347:'Modelo 347', backup:'Sistema', garantias:'Garantías', reclamaciones:'Reclamaciones'};
+const TITLES = {dashboard:'Dashboard', ordenes:'Órdenes de trabajo', clientes:'Clientes', vehiculos:'Vehículos', avisos:'Avisos / Órdenes de trabajo', revisiones:'Revisiones', presupuestos:'Presupuestos', ejecuciones:'Ejecuciones', facturas:'Facturación', alertas:'Alertas', historial:'Historial de actividad', modelo347:'Modelo 347', backup:'Sistema', garantias:'Garantías', reclamaciones:'Reclamaciones'};
 
 function renderApp(){
   aplicarRol();
@@ -1622,7 +2110,7 @@ function renderApp(){
     avisos: renderAvisos, revisiones: renderRevisiones, presupuestos: renderPresupuestos,
     ejecuciones: renderEjecuciones, facturas: renderFacturas, alertas: renderAlertas,
     historial: renderHistorial, modelo347: renderModelo347, backup: renderBackup,
-    garantias: renderGarantias, reclamaciones: renderReclamaciones
+    garantias: renderGarantias, reclamaciones: renderReclamaciones, ordenes: renderOrdenes
   };
   const fn = renderers[currentRoute] || renderDashboard;
   view.innerHTML = fn();
@@ -2584,7 +3072,7 @@ function avisoViewModal(id){
   }
 
   html += '</div>';
-  html += '<div class="modal-foot"><button class="btn" data-modal-close="1">Cerrar</button><button class="btn danger" data-act="eliminarAviso" data-id="'+id+'">Eliminar</button><button class="btn primary" data-open="avisoForm" data-id="'+id+'">Editar</button></div>';
+  html += '<div class="modal-foot"><button class="btn" data-modal-close="1">Cerrar</button><button class="btn danger" data-act="eliminarAviso" data-id="'+id+'">Eliminar</button><button class="btn" data-act="abrirOT" data-aviso="'+id+'">'+(otDeAviso(id)?'Ver orden de trabajo':'+ Orden de trabajo')+'</button><button class="btn primary" data-open="avisoForm" data-id="'+id+'">Editar</button></div>';
   return '<div class="modal wide">'+html+'</div>';
 }
 
@@ -2958,6 +3446,7 @@ function presupuestoViewModal(id){
   html += '<button class="btn danger" data-act="eliminarPresupuesto" data-id="'+id+'">Eliminar</button>';
   html += '<button class="btn" data-act="csvPresupuesto" data-id="'+id+'">Exportar CSV</button>';
   html += '<button class="btn" data-act="pdfPresupuesto" data-id="'+id+'">Descargar PDF</button>';
+  html += '<button class="btn" data-act="emailPresupuesto" data-id="'+id+'">Enviar por email</button>';
   html += '</div>';
   return '<div class="modal wide">'+html+'</div>';
 }
@@ -3285,7 +3774,8 @@ function facturaViewModal(id){
   html += '<div class="modal-foot"><button class="btn" data-modal-close="1">Cerrar</button>';
   html += '<button class="btn danger" data-act="eliminarFactura" data-id="'+id+'">Eliminar</button>';
   html += '<button class="btn" data-act="csvFactura" data-id="'+id+'">Exportar CSV</button>';
-  html += '<button class="btn" data-act="pdfFactura" data-id="'+id+'">Descargar PDF</button></div>';
+  html += '<button class="btn" data-act="pdfFactura" data-id="'+id+'">Descargar PDF</button>';
+  html += '<button class="btn" data-act="emailFactura" data-id="'+id+'">Enviar por email</button></div>';
   return '<div class="modal wide">'+html+'</div>';
 }
 
@@ -3617,6 +4107,7 @@ function renderBackup(){
   html += fld('Validez del enlace (días)','txt-wa-validez', DB.config.validezPresupuestoDias||30, false, false, 'number');
   WA_EVENTOS.forEach(function(ev){
     html += fldArea(ev.label,'txt-wa-'+ev.id, (DB.config.whatsappPlantillas||{})[ev.id]||'', 'full');
+    html += '<div style="margin:-8px 0 12px;text-align:right"><button class="btn small ghost" data-act="restaurarPlantilla" data-canal="wa" data-ev="'+ev.id+'">Restaurar el texto por defecto</button></div>';
   });
   html += '<div class="small-muted" style="margin:-4px 0 14px">Puedes usar: [nombre], [matricula], [marca], [modelo], [numero_aviso], [taller] y [enlace_estado] (la página donde el cliente ve cómo va su vehículo).</div>';
   const epc = DB.config.estadoPublico || {};
@@ -3632,6 +4123,7 @@ function renderBackup(){
   });
   html += '</div>';
   html += '<button class="btn primary" data-act="guardarPlantillasWhatsapp">Guardar</button>';
+  html += '</div>' + emailPanelHTML() + '<div style="display:none">';
   html += '</div>';
 
   html += '<div class="panel"><h3>⇅ Copia de seguridad</h3>';
@@ -4000,6 +4492,7 @@ function importBackupFromFile(file){
       if(!DB.historial) DB.historial = [];
       if(!DB.garantias) DB.garantias = [];
       if(!DB.reclamaciones) DB.reclamaciones = [];
+  if(!DB.ordenes) DB.ordenes = [];
       if(!DB.alertasManuales) DB.alertasManuales = [];
       if(!DB.alertasDescartadas) DB.alertasDescartadas = {};
       ensureConfigDefaults();
@@ -4026,7 +4519,7 @@ function wipeAll(){
     const empresaActual = DB && DB.config ? JSON.parse(JSON.stringify(DB.config)) : { empresa:{ nombre:'JC Cars', cif:'', direccion:'', telefonoPresupuestos:'', emailPresupuestos:'', telefonoFacturacion:'', emailFacturacion:'', iban:'', registroMercantil:''}, modelo347Umbral:3005.06 };
     DB = {
       clientes:[], vehiculos:[], avisos:[], revisiones:[], presupuestos:[], ejecuciones:[], facturas:[],
-      garantias:[], reclamaciones:[], alertasManuales:[], alertasDescartadas:{},
+      garantias:[], reclamaciones:[], ordenes:[], alertasManuales:[], alertasDescartadas:{},
       historial:[{fecha:new Date().toISOString(), usuario:'Administrador', descripcion:'Todos los datos operativos fueron borrados (se conservaron los datos de empresa).'}],
       config: empresaActual
     };
