@@ -6,7 +6,7 @@ import React from "react";
  * Tres grupos según viewport:
  *
  * MOBILE (< 768px):
- *   3 mini-cubos solo arriba del título (máscara vertical).
+ *   Cubos solo arriba y abajo del copy; nada sobre título/CTAs.
  *
  * TABLET PORTRAIT + MOBILE LANDSCAPE (768-1023px):
  *   Solo cubos en márgenes RIGHT estrictos (96-98%) — el izquierdo
@@ -19,49 +19,39 @@ import React from "react";
 
 /* ── DESKTOP cubes (lg+) ─────────────────────────────────────── */
 const DESKTOP_CUBES = [
-  // ZONA 1 (2-4%) — aparecer rápido, tamaños grandes
-  { left: "3%",   top: "8%",  size: 38, delay: 0,    dur: 12, anchor: "tl" as const },
-  { left: "2%",   top: "72%", size: 20, delay: 2.5,  dur: 10, anchor: "bl" as const },
-
-  // ZONA 2 (8-10%) — medianos, delays moderados
-  { left: "9%",   top: "25%", size: 28, delay: 1.5,  dur: 11, anchor: "tl" as const },
-  { left: "8%",   top: "80%", size: 22, delay: 4.0,  dur: 10, anchor: "bl" as const },
-
-  // ZONA 3 (14-16%) — delays BAJOS para que aparezcan antes
-  { left: "15%",  top: "48%", size: 24, delay: 0.8,  dur: 11, anchor: "tl" as const },
-  { left: "14%",  top: "90%", size: 14, delay: 3.2,  dur: 10, anchor: "bl" as const },
-
-  // CENTRO-ARRIBA
-  { left: "44%",  top: "4%",  size: 28, delay: 1.5,  dur: 11, anchor: "tl" as const },
-
-  // DERECHA (sin tocar)
-  { left: "95%",  top: "16%", size: 40, delay: 0.8,  dur: 11, anchor: "tr" as const },
-  { left: "92%",  top: "50%", size: 26, delay: 2.5,  dur: 12, anchor: "tr" as const },
-  { left: "97%",  top: "80%", size: 16, delay: 4.2,  dur: 10, anchor: "br" as const },
+  { left: "2%", top: "8%", size: 32, delay: 0, dur: 12, anchor: "tl" as const },
+  { left: "1.5%", top: "46%", size: 20, delay: 2.5, dur: 10, anchor: "tl" as const },
+  { left: "3%", top: "78%", size: 16, delay: 4, dur: 11, anchor: "bl" as const },
+  { left: "97%", top: "10%", size: 28, delay: 0.8, dur: 11, anchor: "tr" as const },
+  { left: "96%", top: "48%", size: 18, delay: 2.5, dur: 12, anchor: "tr" as const },
+  { left: "98%", top: "78%", size: 14, delay: 4.2, dur: 10, anchor: "br" as const },
 ] as const;
 
 /* ── TABLET PORTRAIT / MOBILE LANDSCAPE cubes (md, < lg) ──────── */
 /* Texto centrado → ~14% margen oscuro en cada lado */
 const TABLET_CUBES = [
   // LEFT — tamaños muy variados: gigante / mini / grande / pequeño
-  { left: "2%",   top: "5%",  size: 48, delay: 0,    dur: 11, anchor: "tl" as const },
-  { left: "6%",   top: "32%", size: 8,  delay: 2.5,  dur: 10, anchor: "tl" as const },
-  { left: "10%",  top: "60%", size: 30, delay: 4.5,  dur: 11, anchor: "tl" as const },
-  { left: "3%",   top: "82%", size: 14, delay: 1.8,  dur: 10, anchor: "bl" as const },
-
-  // RIGHT — distinto patrón de tamaños: pequeño / enorme / mediano / micro
-  { left: "97%",  top: "12%", size: 12, delay: 0.6,  dur: 11, anchor: "tr" as const },
-  { left: "93%",  top: "42%", size: 52, delay: 3.0,  dur: 10, anchor: "tr" as const },
-  { left: "89%",  top: "68%", size: 22, delay: 1.5,  dur: 11, anchor: "br" as const },
-  { left: "95%",  top: "86%", size: 6,  delay: 4.8,  dur: 10, anchor: "br" as const },
+  { left: "2%", top: "6%", size: 36, delay: 0, dur: 11, anchor: "tl" as const },
+  { left: "3%", top: "40%", size: 16, delay: 2.5, dur: 10, anchor: "tl" as const },
+  { left: "2%", top: "78%", size: 22, delay: 4, dur: 11, anchor: "bl" as const },
+  { left: "97%", top: "12%", size: 14, delay: 0.6, dur: 11, anchor: "tr" as const },
+  { left: "96%", top: "46%", size: 32, delay: 3, dur: 10, anchor: "tr" as const },
+  { left: "98%", top: "78%", size: 18, delay: 1.5, dur: 11, anchor: "br" as const },
 ] as const;
 
-/* ── MOBILE cubes (< md) — solo zona superior ─────────────────── */
+/* ── MOBILE cubes (< md) — anclados en dvh; tamaños muy variados ─ */
 const MOBILE_CUBES = [
-  { left: "6%",  top: "2%", size: 16, delay: 0,   dur: 11, anchor: "tl" as const },
-  { left: "88%", top: "3%", size: 14, delay: 1.5, dur: 10, anchor: "tr" as const },
-  { left: "45%", top: "1%", size: 12, delay: 3.0, dur: 11, anchor: "tl" as const },
-] as const;
+  // Arriba del título — XL / S / L / M
+  { left: "7%",  top: "7.5dvh",  size: 34, delay: 0,   dur: 12, anchor: "tl" as const },
+  { left: "31%", top: "14dvh",   size: 11, delay: 2.6, dur: 13, anchor: "tl" as const },
+  { left: "68%", top: "6dvh",    size: 26, delay: 1.1, dur: 10, anchor: "tr" as const },
+  { left: "90%", top: "12dvh",   size: 16, delay: 3.9, dur: 11, anchor: "tr" as const },
+  // Abajo del pie — M / XL / S / L
+  { left: "5%",  top: "89dvh",   size: 18, delay: 0.8, dur: 12, anchor: "bl" as const },
+  { left: "28%", top: "95dvh",   size: 32, delay: 3.3, dur: 11, anchor: "bl" as const },
+  { left: "66%", top: "86.5dvh", size: 12, delay: 1.7, dur: 13, anchor: "br" as const },
+  { left: "89%", top: "92dvh",   size: 24, delay: 4.4, dur: 10, anchor: "br" as const },
+];
 
 type Anchor = "tl" | "tr" | "bl" | "br";
 const anchorCls: Record<Anchor, string> = {
@@ -94,9 +84,8 @@ function C({ left, top, size, delay, dur, anchor }: {
 }
 
 export function HeroRiseMotif() {
-  const mobileMask = "linear-gradient(to bottom, black 0%, black 8%, transparent 12%, transparent 100%)";
   return (
-    <div className="hero-rise-motif" aria-hidden style={{ zIndex: -1 }}>
+    <div className="hero-rise-motif" aria-hidden>
 
       {/* Desktop / tablet landscape (lg+) */}
       <div className="hero-rise-motif__cubes hidden lg:block">
@@ -108,9 +97,8 @@ export function HeroRiseMotif() {
         {TABLET_CUBES.map((c, i) => <C key={i} {...c} />)}
       </div>
 
-      {/* Mobile (< md) */}
-      <div className="hero-rise-motif__cubes md:hidden"
-        style={{ maskImage: mobileMask, WebkitMaskImage: mobileMask }}>
+      {/* Mobile (< md) — solo arriba/abajo del bloque de texto */}
+      <div className="hero-rise-motif__cubes md:hidden">
         {MOBILE_CUBES.map((c, i) => <C key={i} {...c} />)}
       </div>
 

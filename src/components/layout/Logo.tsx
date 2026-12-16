@@ -1,8 +1,19 @@
 import { SITE } from "@/lib/constants";
 import Image from "next/image";
 
-/** Logo único JPG — fondo blanco integrado con header/footer #fff */
-const LOGO_SRC = "/ibs_logo.jpg";
+const MARK = {
+  src: "/brand/ibs-mark.png",
+  width: 1046,
+  height: 782,
+  alt: SITE.name,
+} as const;
+
+const LOCKUP = {
+  src: "/brand/ibs-lockup.png",
+  width: 1089,
+  height: 914,
+  alt: `${SITE.name}. ${SITE.tagline}`,
+} as const;
 
 type LogoSize = "header" | "footer";
 
@@ -13,19 +24,21 @@ type LogoProps = {
 };
 
 const SIZES: Record<LogoSize, string> = {
-  /** Solo marca + flecha — recorte superior del JPG */
-  header: "h-9 w-auto max-w-[120px] object-contain object-left sm:h-10 sm:max-w-[132px]",
-  /** Proporcional a la columna de navegación */
-  footer: "h-auto w-full max-w-[118px] object-contain object-left lg:object-right",
+  /** Marca sin eslogan. 40px de alto, proporción original. */
+  header: "h-10 w-auto",
+  /** Logo completo. 70 % del ancho anterior: 84px en móvil, 105px desde 768px. */
+  footer: "h-auto w-[84px] max-w-full object-contain object-left md:w-[105px]",
 };
 
 export function Logo({ size = "header", priority = false, className = "" }: LogoProps) {
+  const asset = size === "footer" ? LOCKUP : MARK;
+
   return (
     <Image
-      src={LOGO_SRC}
-      alt={`${SITE.name} — ${SITE.tagline}`}
-      width={640}
-      height={320}
+      src={asset.src}
+      alt={asset.alt}
+      width={asset.width}
+      height={asset.height}
       className={`${SIZES[size]} ${className}`}
       priority={priority}
       unoptimized

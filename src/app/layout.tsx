@@ -10,7 +10,7 @@ import { Header, Footer } from "@/components/layout/Header";
 import { SiteBackground } from "@/components/layout/SiteBackground";
 import { CustomScrollbar } from "@/components/layout/CustomScrollbar";
 import { CursorOrb } from "@/components/layout/CursorOrb";
-import { WhatsAppFloatingButton } from "@/components/contact/WhatsAppFloatingButton";
+import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { MotionPause } from "@/components/layout/MotionPause";
 import { SITE } from "@/lib/constants";
 import "./globals.css";
@@ -52,10 +52,6 @@ export const metadata: Metadata = {
   },
   description: SITE.description,
   metadataBase: new URL(SITE.url),
-  icons: {
-    icon: [{ url: "/ibs_logo.jpg", type: "image/jpeg" }],
-    apple: [{ url: "/ibs_logo.jpg", type: "image/jpeg" }],
-  },
   openGraph: {
     title: siteTitle,
     description: SITE.description,
@@ -65,9 +61,9 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/ibs_logo_fondo_claro.png",
-        width: 1024,
-        height: 1024,
+        url: "/brand/ibs-lockup-og.jpg",
+        width: 1089,
+        height: 914,
         alt: `${SITE.name} — ${SITE.tagline}`,
       },
     ],
@@ -76,7 +72,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteTitle,
     description: SITE.description,
-    images: ["/ibs_logo_fondo_claro.png"],
+    images: ["/brand/ibs-lockup-og.jpg"],
   },
 };
 
@@ -91,6 +87,7 @@ export default function RootLayout({
       className={`${bodoni.variable} ${cormorant.variable} ${dmSans.variable} ${jetbrains.variable} h-full scroll-smooth antialiased`}
     >
       <body className="relative flex min-h-full flex-col font-sans">
+        <AssistantProvider>
         <ActiveSectionProvider>
           <SiteBackground />
           <div className="relative flex min-h-full flex-1 flex-col">
@@ -103,9 +100,10 @@ export default function RootLayout({
           </div>
         </ActiveSectionProvider>
         <CustomScrollbar />
-        <WhatsAppFloatingButton />
         <MotionPause />
+        </AssistantProvider>
       </body>
     </html>
   );
 }
+

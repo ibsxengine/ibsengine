@@ -1,6 +1,6 @@
 "use client";
 
-import { NAV_MAIN, SITE, WHATSAPP } from "@/lib/constants";
+import { NAV_MAIN, SITE } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/layout/Logo";
@@ -75,6 +75,10 @@ export function Header() {
     setMenuOpen((open) => !open);
   }
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("ibs:menu", { detail: menuOpen }));
+  }, [menuOpen]);
+
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -106,7 +110,7 @@ export function Header() {
           <Link
             href="/"
             onClick={handleLogoClick}
-            className="logo-header-wrap relative z-[210] flex h-9 shrink-0 items-center sm:h-10 transition-transform duration-500 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+            className="logo-header-wrap relative z-[210] flex h-10 shrink-0 items-center transition-transform duration-500 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
           >
             <Logo size="header" priority />
           </Link>
@@ -188,28 +192,31 @@ export function Footer() {
   return (
     <footer className="footer-shell relative">
       <div className="footer-gold-rule" aria-hidden />
-      <Container className="py-10">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-serif text-base text-navy">{SITE.tagline}</p>
-          <nav className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="mx-auto w-full max-w-[1280px] px-5 pt-6 pb-5 md:px-10 md:pt-7 md:pb-5">
+        <div className="flex items-center justify-between gap-5">
+          <nav className="flex min-w-0 flex-wrap gap-x-5 gap-y-2">
             {NAV_MAIN.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="nav-link-gold text-[13px] text-neutral-600 transition-colors hover:text-navy"
+                className="nav-link-gold text-[14px] text-neutral-600 transition-colors hover:text-navy"
               >
                 {link.label}
               </Link>
             ))}
           </nav>
+          <Logo size="footer" className="shrink-0" />
         </div>
-        <p className="mt-5 text-[12px] text-neutral-500">
-          © {year} {SITE.name} · {SITE.email} ·{" "}
-          <Link href={WHATSAPP.href} target="_blank" rel="noopener noreferrer" className="hover:text-navy">
-            WhatsApp
-          </Link>
-        </p>
-      </Container>
+        <div className="mt-5 flex flex-col gap-2 border-t border-black/4 pt-3 text-[13px] text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} {SITE.name}</p>
+          <p>
+            <Link href={`mailto:${SITE.email}`} className="hover:text-navy">
+              {SITE.email}
+            </Link>
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }
+
